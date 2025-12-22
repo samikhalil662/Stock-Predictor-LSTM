@@ -73,4 +73,4 @@ The models utilize stacked LSTM layers with ~207,000 trainable parameters. We mo
 This project is licensed under the MIT License - see the LICENSE file for details.
 
 ---
-*Created by [Your Name/Handle]*
+*Created by [Ali Musavi/AliMusavi8]*
