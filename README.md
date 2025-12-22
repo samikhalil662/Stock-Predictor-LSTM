@@ -42,7 +42,7 @@ A **Time-Series Forecasting System** built with PyTorch and Streamlit. This syst
 
 1. **Clone the repository**:
    ```bash
-   git clone https://github.com/AliMusavi8/stock-prediction-lstm.git
+   git clone https://github.com/AliMusavi8/Stock-Predictor-LSTM.git
    cd stock-prediction-lstm
    ```
 
