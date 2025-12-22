@@ -1,0 +1,20 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+ENV/
+env/
+
+# Jupyter Notebook
+.ipynb_checkpoints
+*/.ipynb_checkpoints/*
+
+# Models and Data (Optional: keeping small model files and CSVs for now, but usually ignored)
+# models/*.pt
+# *.csv
+
+# OS
+.DS_Store
+Thumbs.db
