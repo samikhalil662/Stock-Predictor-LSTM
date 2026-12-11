@@ -42,8 +42,8 @@ A **Time-Series Forecasting System** built with PyTorch and Streamlit. This syst
 
 1. **Clone the repository**:
    ```bash
-   git clone https://github.com/AliMusavi8/Stock-Predictor-LSTM.git
-   cd stock-prediction-lstm
+   git clone https://github.com/samikhalil662/Stock-Predictor-LSTM.git
+   cd Stock-Predictor-LSTM
    ```
 
 2. **Install dependencies**:
@@ -65,6 +65,10 @@ Once models are trained, start the Streamlit app:
 streamlit run frontend.py
 ```
 Wait for the local URL (usually `http://localhost:8501`) to appear in your terminal.
+
+### 3. Reading the Forecast
+
+Select a company and a target date in the dashboard. The [forecast guide](docs/forecast-guide.md) explains how the model predicts multiple days ahead, handles weekends, and can be evaluated against a simple baseline.
 
 ## 📊 Model Performance
 The models utilize stacked LSTM layers with ~207,000 trainable parameters. We monitor **Mean Squared Error (MSE)** and use the state-of-the-art **Adam optimizer** to achieve high-precision results tailored to local market volatility.
