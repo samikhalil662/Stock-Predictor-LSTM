@@ -12,7 +12,7 @@ A **Time-Series Forecasting System** built with PyTorch and Streamlit. This syst
 ## 🚀 Key Features
 
 - **Univariate Forecasting**: Optimized LSTM models trained exclusively on historical closing prices for stable future predictions.
-- **Interactive Dashboard**: A modern, dark-themed Streamlit UI with real-time stock metrics and detailed visualizations.
+- **Interactive Dashboard**: A modern, dark-themed Streamlit UI with metrics from the latest record in the selected CSV and detailed visualizations.
 - **Smart Training**:
   - **Early Stopping**: Prevents overfitting by monitoring validation loss.
   - **Learning Rate Scheduling**: Automatically adjusts learning rates for optimal convergence.
@@ -60,7 +60,7 @@ Open and run all cells in `Stock_Price_Prediction.ipynb`. This notebook performs
 - Exporting trained models and scalers to the `models/` directory.
 
 ### 2. Launching the Dashboard
-Once models are trained, start the Streamlit app:
+With the selected company's checkpoint and scaler in `models/`, start the Streamlit app:
 ```bash
 streamlit run frontend.py
 ```
@@ -68,10 +68,10 @@ Wait for the local URL (usually `http://localhost:8501`) to appear in your termi
 
 ### 3. Reading the Forecast
 
-Select a company and a target date in the dashboard. The [forecast guide](docs/forecast-guide.md) explains how the model predicts multiple days ahead, handles weekends, and can be evaluated against a simple baseline.
+Select a company and a target date in the dashboard. The last recorded close comes from the bundled historical CSV. The date picker uses that record as its starting point. The [forecast guide](docs/forecast-guide.md) explains how the model predicts multiple days ahead, handles weekends, and can be evaluated against a simple baseline.
 
 ## 📊 Model Performance
-The models utilize stacked LSTM layers with ~207,000 trainable parameters. We monitor **Mean Squared Error (MSE)** and use the state-of-the-art **Adam optimizer** to achieve high-precision results tailored to local market volatility.
+The models utilize stacked LSTM layers with ~207,000 trainable parameters. Training monitors **Mean Squared Error (MSE)** and uses the **Adam optimizer**. See the forecast guide for evaluating accuracy on held-out data.
 
 ## 📄 License
 This project is licensed under the MIT License - see the LICENSE file for details.
