@@ -5,7 +5,8 @@ import torch
 import torch.nn as nn
 from sklearn.preprocessing import MinMaxScaler
 import plotly.graph_objects as go
-from datetime import datetime, timedelta
+from datetime import timedelta
+from pathlib import Path
 import pickle
 
 # Page configuration
@@ -100,13 +101,14 @@ COMPANY_FILES = {
     'HASCOL': 'HASCOL Stocks.csv'
 }
 
+PROJECT_DIR = Path(__file__).resolve().parent
 SEQUENCE_LENGTH = 60
 
 
 @st.cache_data
 def load_stock_data(filepath):
     """Load and parse stock data from CSV file."""
-    df = pd.read_csv(filepath)
+    df = pd.read_csv(PROJECT_DIR / filepath)
     df['DATE'] = pd.to_datetime(df['DATE'], format='%b %d, %Y')
     
     numeric_cols = ['OPEN', 'HIGH', 'LOW', 'CLOSE', 'VOLUME']
@@ -117,7 +119,11 @@ def load_stock_data(filepath):
             df[col] = df[col].astype(float)
     
     df = df.sort_values('DATE').reset_index(drop=True)
-    df = df.ffill()
+    df = df.ffill().dropna(subset=['DATE', 'CLOSE']).reset_index(drop=True)
+    if len(df) < SEQUENCE_LENGTH:
+        raise ValueError(f"At least {SEQUENCE_LENGTH} price records are required.")
+    if not np.isfinite(df['CLOSE']).all() or (df['CLOSE'] <= 0).any():
+        raise ValueError("Closing prices must be finite and greater than zero.")
     return df
 
 
@@ -125,10 +131,10 @@ def load_stock_data(filepath):
 def load_model_and_scaler(company):
     """Load trained model and scaler for a company."""
     model = LSTMModel(input_size=1, hidden_size=128, num_layers=2, dropout=0.2)
-    model.load_state_dict(torch.load(f'models/{company}_model.pt', map_location='cpu'))
+    model.load_state_dict(torch.load(PROJECT_DIR / 'models' / f'{company}_model.pt', map_location='cpu', weights_only=True))
     model.eval()
     
-    with open(f'models/{company}_scaler.pkl', 'rb') as f:
+    with open(PROJECT_DIR / 'models' / f'{company}_scaler.pkl', 'rb') as f:
         scaler = pickle.load(f)
     
     return model, scaler
@@ -170,6 +176,8 @@ def predict_future(model, scaled_data, scaler, last_date, target_date, seq_lengt
     
     # Inverse transform all predictions at once (univariate)
     predictions_scaled = np.array(predictions).reshape(-1, 1)
+    if not np.isfinite(predictions_scaled).all():
+        return None, None, "The model returned a non-finite forecast."
     predictions_actual = scaler.inverse_transform(predictions_scaled).flatten()
     
     return prediction_dates, predictions_actual, None
@@ -185,7 +193,11 @@ with st.sidebar:
     st.header("Settings")
     company = st.selectbox("Select Company", list(COMPANY_FILES.keys()))
     
-    df = load_stock_data(COMPANY_FILES[company])
+    try:
+        df = load_stock_data(COMPANY_FILES[company])
+    except (OSError, KeyError, ValueError) as error:
+        st.error(f"Could not load historical prices for {company}. {error}")
+        st.stop()
     last_date = df['DATE'].max()
     
     st.info(f"Last available date: {last_date.strftime('%Y-%m-%d')}")
@@ -205,13 +217,14 @@ with st.sidebar:
 # Metrics row
 col1, col2, col3 = st.columns(3)
 with col1:
-    st.metric("Current Price", f"Rs. {df['CLOSE'].iloc[-1]:.2f}")
+    st.metric("Last Recorded Close", f"Rs. {df['CLOSE'].iloc[-1]:.2f}")
 with col2:
     change = df['CLOSE'].iloc[-1] - df['CLOSE'].iloc[-2]
     pct_change = (change / df['CLOSE'].iloc[-2]) * 100
-    st.metric("Daily Change", f"Rs. {change:.2f}", delta=f"{pct_change:.2f}%")
+    st.metric("Change Since Prior Close", f"Rs. {change:.2f}", delta=f"{pct_change:.2f}%")
 with col3:
-    st.metric("Volume", f"{df['VOLUME'].iloc[-1]:,.0f}")
+    latest_volume = df['VOLUME'].iloc[-1]
+    st.metric("Last Recorded Volume", f"{latest_volume:,.0f}" if pd.notna(latest_volume) else "Unavailable")
 
 # Prediction logic
 if predict_btn:
@@ -233,8 +246,8 @@ if predict_btn:
                 # Prediction result card
                 predicted_price = preds[-1]
                 price_change = predicted_price - df['CLOSE'].iloc[-1]
-                trend = "↑" if price_change > 0 else "↓"
-                trend_color = "trend-up" if price_change > 0 else "trend-down"
+                trend = {1: "↑", 0: "→", -1: "↓"}[np.sign(price_change)]
+                trend_color = {1: "trend-up", 0: "", -1: "trend-down"}[np.sign(price_change)]
                 pct_change = (price_change / df['CLOSE'].iloc[-1]) * 100
                 
                 st.markdown(f"""
@@ -248,7 +261,7 @@ if predict_btn:
                 # Interactive chart
                 fig = go.Figure()
                 
-                # Historical data (last 90 days)
+                # Historical data (last 90 records)
                 hist_df = df.tail(90)
                 fig.add_trace(go.Scatter(
                     x=hist_df['DATE'], 
@@ -295,7 +308,7 @@ if predict_btn:
 
 else:
     # Show historical line chart
-    st.subheader(f"{company} Historical Performance (Last 90 Days)")
+    st.subheader(f"{company} Historical Performance (Last 90 Records)")
     
     fig = go.Figure()
     fig.add_trace(go.Scatter(
